@@ -222,6 +222,123 @@ def get_statistics():
         print(f"❌ Erreur: {e}")
         return {'total': 0, 'diabetic': 0, 'non_diabetic': 0, 'diabetic_percentage': 0}
 
+def get_advanced_statistics():
+    """Récupère des statistiques avancées pour le dashboard"""
+    try:
+        conn = sqlite3.connect(DATABASE_PATH)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        
+        # Statistiques par âge
+        cursor.execute('''
+            SELECT 
+                CASE 
+                    WHEN age < 30 THEN '< 30'
+                    WHEN age < 40 THEN '30-39'
+                    WHEN age < 50 THEN '40-49'
+                    WHEN age < 60 THEN '50-59'
+                    ELSE '60+'
+                END as age_group,
+                COUNT(*) as total,
+                SUM(CASE WHEN prediction_value = 1 THEN 1 ELSE 0 END) as diabetic_count
+            FROM predictions
+            GROUP BY age_group
+            ORDER BY age_group
+        ''')
+        age_stats = [dict(row) for row in cursor.fetchall()]
+        
+        # Statistiques par sexe
+        cursor.execute('''
+            SELECT 
+                CASE WHEN sex = 0 THEN 'Femme' ELSE 'Homme' END as gender,
+                COUNT(*) as total,
+                SUM(CASE WHEN prediction_value = 1 THEN 1 ELSE 0 END) as diabetic_count
+            FROM predictions
+            GROUP BY sex
+        ''')
+        gender_stats = [dict(row) for row in cursor.fetchall()]
+        
+        # Statistiques par IMC
+        cursor.execute('''
+            SELECT 
+                CASE 
+                    WHEN bmi < 18.5 THEN 'Sous-poids'
+                    WHEN bmi < 25 THEN 'Normal'
+                    WHEN bmi < 30 THEN 'Surpoids'
+                    ELSE 'Obésité'
+                END as bmi_category,
+                COUNT(*) as total,
+                SUM(CASE WHEN prediction_value = 1 THEN 1 ELSE 0 END) as diabetic_count
+            FROM predictions
+            GROUP BY bmi_category
+        ''')
+        bmi_stats = [dict(row) for row in cursor.fetchall()]
+        
+        # Facteurs de risque les plus fréquents chez les diabétiques
+        cursor.execute('''
+            SELECT 
+                COALESCE(AVG(high_bp) * 100, 0) as high_bp_pct,
+                COALESCE(AVG(high_chol) * 100, 0) as high_chol_pct,
+                COALESCE(AVG(smoker) * 100, 0) as smoker_pct,
+                COALESCE(AVG(heart_disease) * 100, 0) as heart_disease_pct,
+                COALESCE(AVG(CASE WHEN phys_activity = 0 THEN 1 ELSE 0 END) * 100, 0) as no_activity_pct,
+                COALESCE(AVG(bmi), 0) as avg_bmi,
+                COALESCE(AVG(age), 0) as avg_age
+            FROM predictions
+            WHERE prediction_value = 1
+        ''')
+        row = cursor.fetchone()
+        risk_factors = dict(row) if row else {
+            'high_bp_pct': 0,
+            'high_chol_pct': 0,
+            'smoker_pct': 0,
+            'heart_disease_pct': 0,
+            'no_activity_pct': 0,
+            'avg_bmi': 0,
+            'avg_age': 0
+        }
+        
+        # Évolution dans le temps (derniers 30 jours)
+        cursor.execute('''
+            SELECT 
+                DATE(date) as day,
+                COUNT(*) as total,
+                SUM(CASE WHEN prediction_value = 1 THEN 1 ELSE 0 END) as diabetic_count
+            FROM predictions
+            WHERE date >= datetime('now', '-30 days')
+            GROUP BY DATE(date)
+            ORDER BY day
+        ''')
+        timeline = [dict(row) for row in cursor.fetchall()]
+        
+        conn.close()
+        
+        return {
+            'age_stats': age_stats,
+            'gender_stats': gender_stats,
+            'bmi_stats': bmi_stats,
+            'risk_factors': risk_factors,
+            'timeline': timeline
+        }
+        
+    except Exception as e:
+        print(f"❌ Erreur statistiques avancées: {e}")
+        return {
+            'age_stats': [],
+            'gender_stats': [],
+            'bmi_stats': [],
+            'risk_factors': {
+                'high_bp_pct': 0,
+                'high_chol_pct': 0,
+                'smoker_pct': 0,
+                'heart_disease_pct': 0,
+                'no_activity_pct': 0,
+                'avg_bmi': 0,
+                'avg_age': 0
+            },
+            'timeline': []
+        }
+
 # ============= ROUTES FLASK =============
 
 @app.route('/')
@@ -338,6 +455,20 @@ def history():
     stats = get_statistics()
     return render_template('history.html', predictions=predictions, stats=stats)
 
+@app.route('/models2/dashboard')
+def dashboard():
+    """Dashboard avec statistiques et visualisations"""
+    predictions = get_all_predictions()
+    stats = get_statistics()
+    
+    # Statistiques avancées
+    advanced_stats = get_advanced_statistics()
+    
+    return render_template('dashboard.html', 
+                          predictions=predictions, 
+                          stats=stats,
+                          advanced_stats=advanced_stats)
+
 @app.route('/models2/view/<int:prediction_id>')
 def view_prediction(prediction_id):
     """Voir les détails d'une prédiction spécifique"""
@@ -350,6 +481,18 @@ def view_prediction(prediction_id):
 @app.route('/models3')
 def models3():
     return render_template('models3.html')
+
+@app.route('/models4')
+def models4():
+    return render_template('models4.html')
+
+@app.route('/models5')
+def models5():
+    return render_template('models5.html')
+
+@app.route('/models6')
+def models6():
+    return render_template('models6.html')
 
 @app.route('/about')
 def about():

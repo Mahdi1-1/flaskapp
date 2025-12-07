@@ -11,6 +11,8 @@
             <h2 style="font-size: 2.5rem; 
                 {% if prediction.diabetes_status == 'Diabétique' %}
                     color: #dc3545;
+                {% elif prediction.diabetes_status == 'Possibilité de Diabète' %}
+                    color: #f59e0b;
                 {% else %}
                     color: #28a745;
                 {% endif %}">
@@ -18,6 +20,13 @@
             </h2>
             <p style="font-size: 1.2rem; color: #666; margin-top: 1rem;">
                 Valeur de prédiction: {{ prediction.prediction_value }}
+                {% if prediction.prediction_value == 0 %}
+                    (Niveau 0 - Aucun risque)
+                {% elif prediction.prediction_value == 1 %}
+                    (Niveau 1 - Risque modéré)
+                {% elif prediction.prediction_value == 2 %}
+                    (Niveau 2 - Risque élevé)
+                {% endif %}
             </p>
             <span class="status-badge status-{{ prediction.status_color }}">
                 Risque {{ prediction.risk_level }}
