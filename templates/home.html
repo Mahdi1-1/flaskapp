@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Accueil - Santé Plus{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>🏥 Bienvenue sur Santé Plus</h1>
+    <p>Votre plateforme de prédiction et d'analyse médicale intelligente</p>
+</div>
+
+<div class="sections">
+    <div class="card">
+        <h2>🤖 Modèle 1</h2>
+        <p>Diagnostic préliminaire basé sur l'intelligence artificielle</p>
+        <a href="{{ url_for('models1') }}" class="btn">Découvrir</a>
+    </div>
+    
+    <div class="card">
+        <h2>📊 Modèle 2</h2>
+        <p>Évaluation des risques de diabète avec analyse complète</p>
+        <a href="{{ url_for('models2') }}" class="btn">Explorer</a>
+    </div>
+    
+    <div class="card">
+        <h2>💊 Modèle 3</h2>
+        <p>Recommandations personnalisées de traitement</p>
+        <a href="{{ url_for('models3') }}" class="btn">Commencer</a>
+    </div>
+</div>
+{% endblock %}

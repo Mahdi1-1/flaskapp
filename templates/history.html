@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Historique{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="text-align: center; color: #667eea;">📜 Historique des Prédictions</h1>
+    
+    {% if predictions %}
+    <div style="overflow-x: auto; margin-top: 2rem;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Âge</th>
+                    <th>Sexe</th>
+                    <th>IMC</th>
+                    <th>Hypertension</th>
+                    <th>Cholestérol</th>
+                    <th>Résultat</th>
+                    <th>Risque</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pred in predictions %}
+                <tr>
+                    <td>{{ pred.date }}</td>
+                    <td>{{ pred.data.Age }} ans</td>
+                    <td>{{ "Homme" if pred.data.Sex == 1 else "Femme" }}</td>
+                    <td>{{ pred.data.BMI }}</td>
+                    <td>{{ "Oui" if pred.data.HighBP == 1 else "Non" }}</td>
+                    <td>{{ "Oui" if pred.data.HighChol == 1 else "Non" }}</td>
+                    <td>
+                        <strong style="
+                            {% if pred.diabetes_status == 'Diabétique' %}
+                                color: #dc3545;
+                            {% else %}
+                                color: #28a745;
+                            {% endif %}">
+                            {{ pred.diabetes_status }}
+                        </strong>
+                    </td>
+                    <td><span class="status-badge status-{{ pred.status_color }}">{{ pred.risk_level }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="text-align: center; color: #999; padding: 3rem;">Aucune prédiction enregistrée pour le moment.</p>
+    {% endif %}
+    
+    <div style="text-align: center; margin-top: 2rem;">
+        <a href="{{ url_for('models2') }}" class="btn">Nouvelle Analyse</a>
+    </div>
+</div>
+{% endblock %}
